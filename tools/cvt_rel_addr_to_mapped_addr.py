@@ -29,12 +29,14 @@ BUILD = "GYQE01"
 #   text -- REL load address; menus was solved against the AtGameSettingsScreen
 #           snapshot (989/1233 exact function-size matches) and is the SAME slot
 #           as game: the two RELs are mutually exclusive.
-#   bss  -- separately allocated, must be measured; None where unknown.
+#   bss  -- separately allocated, must be measured.
+# Read from Dolphin's memory after OSLink, at boot. The game never loads debug.rel:
+# it was put in the menus entry of relFileTable, as the Gecko code for the debug
+# menu does. game.rel put there lands on the addresses it has in a match.
 REL_LOAD = {
     "game":      {"text": 0x8063F094, "bss": 0x808610E0},
-    "menus":     {"text": 0x8063F094, "bss": None},
-    # Not resident in either Ghidra snapshot, so nothing to solve against yet.
-    "debug": {"text": None, "bss": None},
+    "menus":     {"text": 0x8063F094, "bss": 0x807417E0},
+    "debug":     {"text": 0x8063F094, "bss": 0x80698120},
 }
 
 _SECTION_ORDER = ("text", "ctors", "dtors", "rodata", "data")
@@ -53,7 +55,11 @@ _SPLIT_RE = re.compile(r"\.(\w+)\s+start:0x([0-9A-Fa-f]+)\s+end:0x([0-9A-Fa-f]+)
 _ALIGN_RE = re.compile(r"^\t\.(\w+)\s+type:\w+\s+align:(\d+)", re.M)
 
 # Known-good values, used by --verify to catch drift in the derivation.
-_EXPECTED = {"game": {"rodata": 0x807AD440, "data": 0x807B1600}}
+_EXPECTED = {
+    "game": {"rodata": 0x807AD440, "data": 0x807B1600},
+    "menus": {"rodata": 0x806D5E30, "data": 0x806D7040},
+    "debug": {"rodata": 0x80668CF8, "data": 0x80670B40},
+}
 
 _cache = {}
 
@@ -82,18 +88,12 @@ def section_aligns(rel):
 
 
 def section_bases(rel):
-    """{section: RAM base} for a REL. Raises if the REL's load address is unknown."""
+    """{section: RAM base} for a REL."""
     if rel in _cache:
         return _cache[rel]
     load = REL_LOAD.get(rel)
     if load is None:
         raise KeyError("unknown REL %r; known: %s" % (rel, ", ".join(REL_LOAD)))
-    if load["text"] is None:
-        raise KeyError(
-            "REL %r has no known load address. It is not present in either Ghidra "
-            "snapshot, so its base has not been solved. Add it to REL_LOAD once "
-            "measured -- do not guess, a wrong base yields plausible but wrong "
-            "addresses everywhere." % rel)
 
     ext = section_extents(rel)
     aligns = section_aligns(rel)
@@ -104,8 +104,7 @@ def section_bases(rel):
         a = aligns.get(nxt, 8)
         cur = (cur + a - 1) & ~(a - 1)
         bases[nxt] = cur
-    if load["bss"] is not None:
-        bases["bss"] = load["bss"]
+    bases["bss"] = load["bss"]
     _cache[rel] = bases
     return bases
 
@@ -133,9 +132,7 @@ def get_curr_offset(name, rel="game"):
     if len(parts) == 4:
         section = parts[2]
         if section not in bases:
-            raise KeyError(
-                "section .%s of REL %r has no known base (bss must be measured)"
-                % (section, rel))
+            raise KeyError("REL %r has no section .%s" % (rel, section))
         return bases[section] + int(parts[3], 16)
     raise ValueError("cannot parse symbol name %r" % name)
 

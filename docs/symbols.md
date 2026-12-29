@@ -50,3 +50,14 @@ Rerun it for each version after a change to the names, sizes or splits in `confi
 **Placeholders always hold the USA address.** `pitch_updateInFlight` means "the function at `0x73F2C` in the USA `game.rel`", in every version and in the source. In `config/GYQJ01/game/symbols.txt` that name sits on the Japanese counterpart, which has another address, given on the same line. This is what the Ocarina of Time decomp does with its `func_80XXXXXX` names, which all come from one version. The other choice, one placeholder per version, would need a table of `#define`s for each version, because the source can use only one name.
 
 A symbol with no USA counterpart keeps the name dtk gave it, which holds its own address. If USA already uses that name for something else, the version is added to it: `lbl_3_rodata_BE0_GYQJ01`. So a placeholder in another version's config is a USA address if `config/GYQE01` has the same name, and that version's own address if not.
+
+## Finding what lives at a RAM address
+
+`tools/addr_to_function.py` takes an address from Dolphin and prints the function or data symbol there, with its range and source file:
+
+```
+python tools/addr_to_function.py 0x80009800
+python tools/addr_to_function.py 0x8063F370 --rel menus
+```
+
+`game.rel` and `menus.rel` load into the same memory, one at a time. Without `--rel`, the script shows what each of them has at the address. It covers the American version, and `debug.rel` can't be looked up because its load address isn't known. For the other direction, from a `fn_` or `lbl_` name to its address, use `tools/cvt_rel_addr_to_mapped_addr.py`.

@@ -790,11 +790,11 @@ The mapped addresses are not assumed. The menu REL loads at `0x8063F094`, the
 same slot as the match REL, and every generated address was checked against the
 `AtGameSettingsScreen` snapshot — `menu_music`'s four functions land on
 `FUN_8063fb04`, `FUN_8063fbcc`, `FUN_8063fcac`, `FUN_8063fd08` with matching
-sizes. `debug.rel` is resident in neither snapshot, so its load address is
-unknown and its stubs carry offset and size but **no** `mapped:` comment; add it
-to `REL_LOAD` in `tools/cvt_rel_addr_to_mapped_addr.py` once it can be measured.
-That unsolved base is also why its symbols are the only ones absent from the
-modding address reference -- `SyncFromDecomp.py` never guesses a base.
+sizes. `debug.rel` is resident in neither snapshot, because the game never loads
+it. Put in the menu REL's entry of `relFileTable`, it loads at the same address,
+`0x8063F094` (measured in Dolphin). Its stubs carry offset and size but no
+`mapped:` comment. `REL_LOAD` in `tools/cvt_rel_addr_to_mapped_addr.py` has the
+addresses of all three.
 
 What else is known about the menu REL:
 

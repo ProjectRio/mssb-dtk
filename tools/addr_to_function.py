@@ -3,12 +3,12 @@
     python tools/addr_to_function.py 0x80009E00
     python tools/addr_to_function.py 0x8063F370 --rel menus
 
-Addresses in the DOL need no --rel. The game and menus RELs load into the same
-memory, one at a time, so without --rel an address there is looked up in both.
+Addresses in the DOL need no --rel. The RELs load into the same memory, one at a
+time, so without --rel an address there is looked up in both game and menus. The
+game itself never loads the third, debug, so it is only looked up with --rel debug.
 
 The names, sizes and files come from config/GYQE01 and the REL addresses from
 cvt_rel_addr_to_mapped_addr.py, so this covers the American version only.
-debug.rel's load address isn't known, so it can't be looked up.
 """
 import argparse
 import re
@@ -19,7 +19,7 @@ from cvt_rel_addr_to_mapped_addr import BUILD, REL_LOAD, REPO, section_bases
 SYMBOL_RE = re.compile(r"^(\S+) = \.(\w+):0x([0-9A-Fa-f]+);(.*)")
 SIZE_RE = re.compile(r"size:0x([0-9A-Fa-f]+)")
 SPLIT_RE = re.compile(r"^\s+\.(\w+)\s+start:0x([0-9A-Fa-f]+)\s+end:0x([0-9A-Fa-f]+)")
-RELS = [rel for rel, load in REL_LOAD.items() if load["text"] is not None]
+DEFAULT_RELS = ["game", "menus"]
 
 
 def read_config(module, name):
@@ -54,8 +54,6 @@ def look_up(address, module):
         if not m or not size:
             continue
         name, section, start, rest = m[1], m[2], int(m[3], 16), m[4]
-        if module != "dol" and section not in bases:
-            continue
         ram = bases.get(section, 0) + start
         if ram <= address < ram + int(size[1], 16):
             kind = "function" if "type:function" in rest else "data"
@@ -67,7 +65,7 @@ def main():
     parser = argparse.ArgumentParser(
         description="Find the function that lives at a RAM address (American version).")
     parser.add_argument("address", help="RAM address in hex, such as 0x8063F370")
-    parser.add_argument("--rel", choices=RELS, help="the REL that was loaded")
+    parser.add_argument("--rel", choices=list(REL_LOAD), help="the REL that was loaded")
     args = parser.parse_args()
     try:
         address = int(args.address, 16)
@@ -75,7 +73,7 @@ def main():
         parser.error("%r is not a hex address" % args.address)
 
     matches = 0
-    for module in ["dol"] + ([args.rel] if args.rel else RELS):
+    for module in ["dol"] + ([args.rel] if args.rel else DEFAULT_RELS):
         for name, kind, section, start, size in look_up(address, module):
             matches += 1
             ram = start if module == "dol" else section_bases(module)[section] + start

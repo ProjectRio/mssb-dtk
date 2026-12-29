@@ -60,4 +60,4 @@ python tools/addr_to_function.py 0x80009800
 python tools/addr_to_function.py 0x8063F370 --rel menus
 ```
 
-`game.rel` and `menus.rel` load into the same memory, one at a time. Without `--rel`, the script shows what each of them has at the address. It covers the American version, and `debug.rel` can't be looked up because its load address isn't known. For the other direction, from a `fn_` or `lbl_` name to its address, use `tools/cvt_rel_addr_to_mapped_addr.py`.
+The RELs load into the same memory, one at a time. Without `--rel`, the script shows what `game.rel` and `menus.rel` each have at the address. The game never loads `debug.rel` by itself, so that one needs `--rel debug`. The script covers the American version. For the other direction, from a `fn_` or `lbl_` name to its address, use `tools/cvt_rel_addr_to_mapped_addr.py`.
